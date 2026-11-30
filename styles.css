@@ -205,3 +205,459 @@ h2 { margin-bottom: 0; color: var(--forest); font-size: 31px; line-height: 1.15;
   .answer-buttons .button { min-width: 0; flex: 1; }
   .recipient-options { grid-template-columns: 1fr; }
 }
+
+/* -------------------------------------------------------------------------- */
+/* Navidad clásica: rojo arándano, verde abeto, dorado y marfil                */
+/* -------------------------------------------------------------------------- */
+:root {
+  --forest: #123b2e;
+  --forest-deep: #08291f;
+  --pine: #1d5942;
+  --cream: #f6efe2;
+  --paper: #fffdf7;
+  --ink: #26251f;
+  --muted: #716b60;
+  --line: #e8dcc8;
+  --gold: #c99a36;
+  --red: #a51f35;
+  --shadow: 0 20px 60px rgba(54, 28, 24, .11);
+  --cranberry: #7f1428;
+  --evergreen: #0f3428;
+  --holly: #26704d;
+  --champagne: #f4dfaa;
+}
+
+body {
+  color: var(--ink);
+  background-color: var(--cream);
+  background-image:
+    radial-gradient(circle at 12% 9%, rgba(165, 31, 53, .09) 0 2px, transparent 3px),
+    radial-gradient(circle at 87% 18%, rgba(201, 154, 54, .15) 0 2px, transparent 3px),
+    radial-gradient(ellipse at 50% -10%, rgba(255, 255, 255, .95), transparent 42rem),
+    linear-gradient(135deg, rgba(255,255,255,.2), transparent 45%);
+  background-size: 34px 34px, 42px 42px, auto, auto;
+}
+
+.page-shell { width: min(100% - 40px, 900px); }
+.site-header {
+  position: relative;
+  min-height: 82px;
+  border-bottom: 2px solid rgba(201, 154, 54, .5);
+}
+.site-header::before {
+  position: absolute;
+  right: 0;
+  bottom: -2px;
+  left: 0;
+  height: 4px;
+  content: "";
+  background: repeating-linear-gradient(90deg, var(--red) 0 34px, var(--gold) 34px 42px, var(--forest) 42px 76px, var(--gold) 76px 84px);
+  opacity: .9;
+}
+.brand { color: var(--cranberry); font-size: 11px; letter-spacing: .16em; }
+.brand b { color: var(--forest); }
+.brand-mark {
+  display: grid;
+  width: 38px;
+  height: 38px;
+  place-items: center;
+  border: 1px solid rgba(201,154,54,.65);
+  border-radius: 50%;
+  color: var(--champagne);
+  background: var(--red);
+  box-shadow: 0 3px 0 rgba(127,20,40,.18);
+  font-size: 21px;
+}
+.header-note { color: var(--forest); font-weight: 600; }
+
+.hero { position: relative; padding: 72px 12px 50px; }
+.hero::before, .hero::after {
+  position: absolute;
+  top: 78px;
+  color: var(--gold);
+  font-size: 27px;
+  line-height: 1;
+  text-shadow: 16px 20px 0 rgba(165,31,53,.75), -14px 49px 0 rgba(29,89,66,.8);
+  pointer-events: none;
+  content: "✦";
+}
+.hero::before { left: max(4px, calc(50% - 280px)); }
+.hero::after { right: max(4px, calc(50% - 280px)); color: var(--red); }
+.eyebrow { color: var(--red); letter-spacing: .2em; }
+h1 { color: var(--forest); text-shadow: 0 2px 0 rgba(255,255,255,.7); }
+h1 em { color: var(--red); }
+.hero-copy { color: #625b50; }
+.hero-rule { gap: 9px; }
+.hero-rule span { width: 6px; height: 6px; background: var(--red); opacity: 1; }
+.hero-rule span:nth-child(2) { width: 44px; height: 2px; background: var(--gold); }
+
+.panel {
+  position: relative;
+  overflow: hidden;
+  margin-bottom: 25px;
+  border: 1px solid #e4d3b7;
+  border-radius: 15px;
+  background: rgba(255,253,247,.97);
+  box-shadow: var(--shadow);
+}
+.panel::before {
+  position: absolute;
+  top: 0;
+  right: 0;
+  left: 0;
+  height: 5px;
+  content: "";
+  background: linear-gradient(90deg, var(--red) 0 34%, var(--gold) 34% 39%, var(--forest) 39% 100%);
+}
+.section-heading { margin-bottom: 18px; }
+h2 { color: var(--forest); }
+.step-number { color: rgba(165,31,53,.6); }
+.muted { color: var(--muted); }
+
+.field > span { color: var(--forest); }
+.field input, .person-row input, .share-link-box input {
+  border: 1px solid #d9cbb5;
+  border-radius: 8px;
+  color: var(--ink);
+  background: #fffefa;
+}
+.field input:focus, .person-row input:focus, .share-link-box input:focus {
+  border-color: var(--red);
+  box-shadow: 0 0 0 3px rgba(165,31,53,.12);
+}
+.field input::placeholder, .person-row input::placeholder { color: #a89c8a; }
+.field small { color: #82796b; }
+.people-heading h3 { color: var(--forest); }
+.count-pill {
+  color: #fff;
+  background: var(--holly);
+  border-radius: 999px;
+}
+.people-columns { color: #817665; }
+.person-row { padding: 3px 0; }
+
+.button {
+  min-height: 46px;
+  border-radius: 8px;
+  padding: 0 19px;
+  letter-spacing: .015em;
+  box-shadow: 0 2px 0 rgba(32,24,18,.08);
+}
+.button-primary {
+  color: #fffdf6;
+  background: linear-gradient(135deg, #b52a40, #8e172d);
+  box-shadow: 0 4px 0 #681124, 0 8px 18px rgba(142,23,45,.17);
+}
+.button-primary:hover:not(:disabled) {
+  background: linear-gradient(135deg, #c33349, #9d1b33);
+  box-shadow: 0 5px 0 #681124, 0 11px 20px rgba(142,23,45,.2);
+}
+.button-secondary {
+  color: #fff;
+  border-color: #164631;
+  background: linear-gradient(135deg, #26704d, #164631);
+  box-shadow: 0 4px 0 #0c3021, 0 8px 18px rgba(18,59,46,.14);
+}
+.button-secondary:hover:not(:disabled) {
+  border-color: #0c3021;
+  background: linear-gradient(135deg, #2e8059, #1a543a);
+}
+.button-quiet {
+  color: var(--forest);
+  border-color: #d8c49d;
+  background: #fbf4e6;
+  box-shadow: none;
+}
+.button-quiet:hover:not(:disabled) { background: #f4e8cf; border-color: var(--gold); }
+.button-danger-quiet { color: var(--red); border-color: #e6c6c8; background: #fff7f5; box-shadow: none; }
+.button-danger-quiet:hover:not(:disabled) { background: #fbe9e7; }
+.remove-person { border-radius: 7px; }
+.remove-person:hover { color: #fff; background: var(--red); }
+.add-person { margin-top: 15px; }
+
+.rule-card {
+  border-left: 4px solid var(--gold);
+  border-radius: 0 9px 9px 0;
+  background: #fbf3df;
+}
+.rule-icon { color: var(--red); }
+.rule-card strong { color: var(--forest); }
+.note-card { border-left-color: var(--holly); background: #edf3e9; }
+.note-card .rule-icon { color: var(--holly); }
+.message.success { color: var(--holly); }
+.message.error { color: var(--red); }
+
+.result-panel { border-color: rgba(201,154,54,.65); }
+.result-panel::before { background: linear-gradient(90deg, var(--gold), #f0d58d, var(--gold)); }
+.access-row { border: 1px solid var(--line); border-radius: 8px; background: #fffefa; }
+.access-person { color: var(--forest); }
+.copy-link { min-height: 36px; }
+.result-footnote { color: #7d7466; }
+.existing-panel::before { background: linear-gradient(90deg, var(--forest), var(--holly)); }
+.summary-box { border: 1px solid #d3e1d1; border-radius: 8px; color: var(--forest); background: #edf4e9; }
+
+/* Experiencia del participante */
+.participant-hero { padding-top: 78px; padding-bottom: 43px; }
+.participant-hero::before, .participant-hero::after { top: 88px; }
+.game-panel {
+  padding: 36px;
+  border: 1px solid #d9c39b;
+  border-radius: 18px;
+  background: #fffdf8;
+  box-shadow: 0 24px 70px rgba(67,31,29,.15);
+}
+.game-panel::before { height: 7px; background: linear-gradient(90deg, var(--red), #cf9b36 48%, var(--forest)); }
+.game-topline {
+  position: relative;
+  margin: 0 -2px 24px;
+  padding: 0 0 19px;
+  border-bottom: 1px solid #ecdfc8;
+}
+.game-avatar {
+  width: 64px;
+  height: 64px;
+  flex-basis: 64px;
+  border: 3px solid #e8c66e;
+  border-radius: 50%;
+  color: #fff6da;
+  background: radial-gradient(circle at 35% 28%, #d34b51, #8f172c 72%);
+  box-shadow: 0 0 0 5px #f7edda, 0 5px 12px rgba(86,29,30,.18);
+  font-size: 29px;
+}
+.game-topline .eyebrow { color: var(--gold); }
+.game-topline h2 { color: var(--forest); }
+.game-prompt { color: #645d52; }
+.question-area, .identity-guess-area, .security-area {
+  position: relative;
+  padding: 27px 25px;
+  border: 1px solid #ead7b3;
+  border-radius: 13px;
+  background: linear-gradient(145deg, #fff9ed, #f8f0df);
+  box-shadow: inset 0 1px 0 #fff;
+}
+.question-area::before, .identity-guess-area::before {
+  display: block;
+  margin-bottom: 15px;
+  color: var(--gold);
+  font-size: 17px;
+  text-align: center;
+  content: "✦  ✧  ✦";
+}
+.question-text {
+  color: var(--forest);
+  font-size: clamp(24px, 4.3vw, 32px);
+}
+.answer-buttons { gap: 13px; }
+.answer-buttons .button { min-width: 145px; }
+.guess-label { color: var(--red); }
+.identity-guess-name { color: var(--red); }
+.security-area { background: #f4f0e5; }
+.security-area .button { margin-top: 4px; }
+.guess-intro .eyebrow { color: var(--red); }
+.player-greeting { color: var(--forest); }
+.guess-intro h3 { color: var(--red); }
+.clue-card {
+  position: relative;
+  margin: 19px 0;
+  padding: 25px 24px;
+  border: 1px solid #d5b96f;
+  border-radius: 12px;
+  background: linear-gradient(135deg, #fffaf0, #fff3d8);
+  box-shadow: 0 7px 18px rgba(101,73,23,.08);
+}
+.clue-card::before {
+  position: absolute;
+  top: 9px;
+  left: 12px;
+  color: var(--red);
+  font-size: 14px;
+  content: "❄";
+}
+.clue-number { color: var(--red); }
+.clue-text { color: var(--forest); }
+.recipient-option {
+  border: 1px solid #d7c8ae;
+  border-radius: 9px;
+  color: var(--forest);
+  background: #fffefa;
+  box-shadow: 0 3px 0 rgba(57,48,34,.05);
+}
+.recipient-option:hover:not(:disabled) {
+  border-color: var(--gold);
+  color: var(--cranberry);
+  background: #fff5df;
+  transform: translateY(-2px);
+}
+.reveal-area {
+  position: relative;
+  margin-top: 4px;
+  padding: 32px 18px 24px;
+  border: 1px solid #d8bd75;
+  border-radius: 14px;
+  background: radial-gradient(circle at top, #fff8e6, #fffdf8 70%);
+}
+.reveal-area::before {
+  display: block;
+  margin-bottom: 13px;
+  color: var(--gold);
+  font-size: 25px;
+  content: "✦  ❄  ✦";
+}
+.reveal-area .eyebrow { color: var(--red); }
+.recipient-name { color: var(--red); }
+.reveal-reminder { color: var(--holly); }
+.text-button { color: var(--red); }
+.question-counter { color: #837969; }
+.privacy-note { color: #766d60; }
+.site-footer {
+  border-top: 1px solid rgba(127,20,40,.2);
+  color: #74695b;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .brand-mark { animation: ornament-sway 4.8s ease-in-out infinite; transform-origin: 50% 0; }
+  @keyframes ornament-sway { 0%, 100% { transform: rotate(-4deg); } 50% { transform: rotate(4deg); } }
+  .panel { animation: card-arrive .5s ease both; }
+  @keyframes card-arrive { from { opacity: .7; transform: translateY(8px); } to { opacity: 1; transform: translateY(0); } }
+}
+
+@media (max-width: 700px) {
+  .page-shell { width: min(100% - 26px, 900px); }
+  .site-header { min-height: 70px; }
+  .header-note { max-width: 125px; text-align: right; line-height: 1.4; }
+  .hero { padding-top: 60px; }
+  .hero::before, .hero::after { top: 62px; font-size: 20px; }
+  .hero::before { left: 8px; }
+  .hero::after { right: 8px; }
+  .panel { border-radius: 12px; }
+  .game-panel { padding: 25px 19px; }
+  .game-topline { gap: 13px; }
+  .game-avatar { width: 56px; height: 56px; flex-basis: 56px; }
+  .question-area, .identity-guess-area, .security-area { padding: 21px 15px; }
+  .answer-buttons { flex-direction: column; }
+  .answer-buttons .button { width: 100%; min-width: 0; }
+  .recipient-options { grid-template-columns: 1fr; }
+}
+
+@media (max-width: 420px) {
+  .brand { gap: 7px; font-size: 9px; letter-spacing: .11em; }
+  .brand-mark { width: 33px; height: 33px; font-size: 18px; }
+  .hero::before, .hero::after { opacity: .55; }
+  .hero h1 { font-size: clamp(42px, 13vw, 56px); }
+}
+
+
+/* Control de música navideña */
+.header-actions {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 14px;
+}
+.music-toggle {
+  display: inline-flex;
+  min-height: 38px;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 0 13px;
+  border: 1px solid rgba(201, 154, 54, .75);
+  border-radius: 999px;
+  color: #fffaf0;
+  background: linear-gradient(135deg, #a51f35, #7f1428);
+  box-shadow: 0 3px 0 rgba(91, 16, 31, .15);
+  font: inherit;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: .015em;
+  transition: transform .15s ease, background .15s ease, box-shadow .15s ease;
+}
+.music-toggle:hover:not(:disabled) {
+  transform: translateY(-1px);
+  box-shadow: 0 5px 12px rgba(91, 16, 31, .18);
+}
+.music-toggle:focus-visible {
+  outline: 3px solid rgba(201, 154, 54, .55);
+  outline-offset: 3px;
+}
+.music-toggle.is-playing {
+  color: #fff7e4;
+  border-color: #d9b65f;
+  background: linear-gradient(135deg, #1d5942, #123b2e);
+}
+.music-note {
+  color: #f3d58a;
+  font-size: 17px;
+  line-height: 1;
+}
+.music-toggle.is-playing .music-note {
+  animation: music-note-pulse 1.15s ease-in-out infinite;
+}
+@keyframes music-note-pulse {
+  0%, 100% { transform: scale(1); }
+  50% { transform: scale(1.2); }
+}
+
+@media (max-width: 700px) {
+  .header-actions { gap: 8px; }
+  .music-toggle { min-height: 35px; gap: 6px; padding: 0 10px; font-size: 10px; }
+}
+@media (max-width: 420px) {
+  .header-actions { gap: 6px; }
+  .header-note { display: none; }
+  .music-toggle { min-height: 33px; padding: 0 9px; font-size: 9px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .music-toggle.is-playing .music-note { animation: none; }
+}
+
+
+/* Genio ilustrado y nevada sutil: decorativo, liviano y no interactivo. */
+.snowfall {
+  position: fixed;
+  inset: 0;
+  z-index: 30;
+  overflow: hidden;
+  pointer-events: none;
+  contain: strict;
+}
+.snowflake {
+  position: absolute;
+  top: -28px;
+  left: var(--snow-left);
+  color: rgba(255, 255, 255, .92);
+  font-size: var(--snow-size);
+  line-height: 1;
+  opacity: var(--snow-opacity);
+  text-shadow: 0 0 7px rgba(255, 255, 255, .72);
+  will-change: transform;
+  animation: gentle-snowfall var(--snow-duration) linear var(--snow-delay) infinite;
+}
+@keyframes gentle-snowfall {
+  0% { transform: translate3d(0, -4vh, 0) rotate(0deg); }
+  50% { transform: translate3d(var(--snow-drift), 52vh, 0) rotate(180deg); }
+  100% { transform: translate3d(0, 108vh, 0) rotate(360deg); }
+}
+.game-topline { align-items: center; gap: 17px; }
+.akinator-portrait {
+  display: block;
+  width: clamp(112px, 22%, 158px);
+  height: 172px;
+  flex: 0 0 auto;
+  object-fit: contain;
+  object-position: center bottom;
+  filter: drop-shadow(0 9px 9px rgba(22, 42, 31, .17));
+}
+.game-heading { min-width: 0; flex: 1; }
+.game-heading h2 { max-width: 360px; }
+.mascot-caption { margin: 10px 0 0; color: #85745d; font-family: 'Playfair Display', Georgia, serif; font-size: 13px; font-style: italic; }
+@media (max-width: 700px) {
+  .game-topline { gap: 11px; }
+  .akinator-portrait { width: 105px; height: 142px; }
+  .game-heading h2 { font-size: 22px; }
+  .mascot-caption { font-size: 11px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .snowfall { display: none; }
+  .snowflake { animation: none !important; }
+}

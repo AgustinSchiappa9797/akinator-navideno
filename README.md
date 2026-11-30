@@ -16,6 +16,9 @@ No hay cuentas, IDs visibles ni enlaces individuales.
 ## Arquitectura
 
 - `index.html`, `styles.css`, `app.js`: frontend estático; no requiere compilación ni dependencias.
+- `music.js` y `assets/all-i-want-for-christmas-is-you.ogg`: control y archivo de música de fondo. La reproducción comienza cuando cada visitante pulsa **Activar música**; el navegador no permite garantizar autoplay con sonido.
+- `assets/akinator-navideno.webp`: ilustración navideña del genio, usada en la cabecera del juego.
+- `snow.js`: nevada decorativa con pocos copos, movimiento lento y sin bloquear controles. Se desactiva cuando el dispositivo indica preferencia por movimiento reducido.
 - `apps-script/Code.gs`: API, sorteo y validación de las palabras de seguridad.
 - `apps-script/appsscript.json`: manifiesto opcional para el proyecto de Apps Script.
 - `tests/sorteo.test.js`: pruebas del algoritmo y la identificación.
@@ -65,6 +68,12 @@ No uses la URL `/dev` para compartir: es una dirección de prueba para editores 
 6. Esperá a que GitHub muestre la URL pública del sitio.
 
 No hay que ejecutar `npm install`, compilar ni configurar variables de entorno para publicar la web.
+
+### Música de fondo
+
+El juego incluye el archivo de audio que se proporcionó para este proyecto. En la web aparece el botón **Activar música / Pausar música** en el encabezado. La reproducción no arranca sola: cada visitante debe activarla con un toque o clic, porque los navegadores suelen bloquear la reproducción automática con sonido. El volumen inicial está configurado al 32%.
+
+**Derechos de uso:** el audio es una grabación comercial de una canción protegida por derechos de autor y fue aportado por quien encargó el proyecto. Incluirlo en el repositorio no concede derechos de distribución ni una licencia. Antes de publicar el repositorio o el sitio con este archivo, verificá que tengas autorización para hacerlo. Si no contás con esos derechos, quitá el archivo de `assets/` y reemplazalo por música propia o con una licencia que permita su publicación.
 
 ---
 
@@ -149,3 +158,7 @@ Las pruebas validan la regla de grupos, la ausencia de autoasignaciones, la unic
 ## Licencia
 
 MIT. Ver `LICENSE`.
+
+## Actualización visual: Navidad clásica
+
+La interfaz utiliza una paleta navideña de alto contraste: rojo arándano, verde abeto, dorado y marfil. Se renovaron el encabezado, títulos, tarjetas, botones, formulario de participantes, panel del Akinator, tarjetas de pistas y revelación final. El panel del juego incorpora una ilustración original del genio con indumentaria navideña. Una nevada sutil cae por la pantalla con 12 a 22 copos según el ancho de ventana; usa `pointer-events: none` para no interferir con los controles y respeta `prefers-reduced-motion`. La adaptación móvil se mantiene. Esta actualización es visual: no modifica el algoritmo del sorteo ni el contrato de la API de Apps Script.

@@ -4,19 +4,26 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="referrer" content="no-referrer">
-  <meta name="theme-color" content="#173b31">
+  <meta name="theme-color" content="#a51f35">
   <meta name="description" content="Un Akinator navideño para descubrir a quién te toca regalarle.">
   <title>Akinator de Navidad</title>
   <link rel="stylesheet" href="styles.css">
 </head>
 <body>
+  <div id="snowfall" class="snowfall" aria-hidden="true"></div>
   <div class="page-shell">
     <header class="site-header">
       <a class="brand" href="./" aria-label="Akinator de Navidad, inicio">
         <span class="brand-mark" aria-hidden="true">✳</span>
         <span>AKINATOR <b>DE NAVIDAD</b></span>
       </a>
-      <span class="header-note">Una sorpresa en familia</span>
+      <div class="header-actions">
+        <span class="header-note">Una sorpresa en familia</span>
+        <button id="musicToggle" class="music-toggle" type="button" aria-pressed="false" aria-label="Activar música navideña">
+          <span class="music-note" aria-hidden="true">♫</span>
+          <span id="musicToggleLabel">Activar música</span>
+        </button>
+      </div>
     </header>
 
     <main>
@@ -143,10 +150,11 @@
 
         <section id="akinatorPanel" class="panel game-panel">
           <div class="game-topline">
-            <span class="game-avatar" aria-hidden="true">✦</span>
-            <div>
+            <img class="akinator-portrait" src="assets/akinator-navideno.webp" alt="Genio navideño con gorro de Papá Noel, capa verde y lámpara dorada" width="180" height="240">
+            <div class="game-heading">
               <p class="eyebrow">EL GENIO NAVIDEÑO</p>
               <h2 id="gameTitle">¡Vamos a conocerte!</h2>
+              <p class="mascot-caption">Tengo algunas preguntas para vos…</p>
             </div>
           </div>
           <p id="gamePrompt" class="game-prompt">Pensá en vos. Te voy a hacer algunas preguntas para descubrir quién sos.</p>
@@ -210,6 +218,12 @@
       <span>Un sorteo privado para la familia.</span>
     </footer>
   </div>
+  <audio id="christmasMusic" loop preload="none">
+    <source src="assets/all-i-want-for-christmas-is-you.ogg" type="audio/ogg">
+    Tu navegador no puede reproducir este formato de audio.
+  </audio>
+  <script src="music.js" defer></script>
+  <script src="snow.js" defer></script>
   <script src="app.js" defer></script>
 </body>
 </html>
