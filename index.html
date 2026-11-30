@@ -1,0 +1,215 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="referrer" content="no-referrer">
+  <meta name="theme-color" content="#173b31">
+  <meta name="description" content="Un Akinator navideño para descubrir a quién te toca regalarle.">
+  <title>Akinator de Navidad</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <div class="page-shell">
+    <header class="site-header">
+      <a class="brand" href="./" aria-label="Akinator de Navidad, inicio">
+        <span class="brand-mark" aria-hidden="true">✳</span>
+        <span>AKINATOR <b>DE NAVIDAD</b></span>
+      </a>
+      <span class="header-note">Una sorpresa en familia</span>
+    </header>
+
+    <main>
+      <!-- Panel privado del organizador: solo se muestra en la URL base, sin ?api=. -->
+      <section id="organizerView" class="view">
+        <div class="hero">
+          <p class="eyebrow">LA TRADICIÓN, CON UN GIRO</p>
+          <h1>Que empiece<br><em>la adivinanza.</em></h1>
+          <p class="hero-copy">Prepará el sorteo una sola vez. Después, toda la familia entra desde el mismo enlace y juega para descubrir a quién le toca regalarle.</p>
+          <div class="hero-rule"><span></span><span></span><span></span></div>
+        </div>
+
+        <section class="panel setup-panel" aria-labelledby="setupTitle">
+          <div class="section-heading">
+            <div>
+              <p class="eyebrow">01 / ORGANIZACIÓN</p>
+              <h2 id="setupTitle">Prepará el sorteo</h2>
+            </div>
+            <span class="step-number">01</span>
+          </div>
+          <p class="muted">Cargá a cada participante, su grupo familiar y algunas características simples. Las características se usan para que el Akinator reconozca a quien está jugando y dé pistas sobre la persona asignada.</p>
+
+          <div class="config-grid">
+            <label class="field field-wide">
+              <span>Nombre del sorteo</span>
+              <input id="drawTitle" type="text" maxlength="80" value="Akinator de Navidad" autocomplete="off">
+            </label>
+            <label class="field field-wide">
+              <span>URL de Google Apps Script</span>
+              <input id="apiUrl" type="url" inputmode="url" placeholder="https://script.google.com/macros/s/.../exec" autocomplete="url" required>
+              <small>La URL de la implementación web de Apps Script.</small>
+            </label>
+            <label class="field field-wide">
+              <span>Clave de administración</span>
+              <input id="adminToken" type="password" placeholder="Clave generada al ejecutar setup()" autocomplete="off" required>
+              <small>Solo la usa quien organiza. No se publica en GitHub ni se incluye en el enlace familiar.</small>
+            </label>
+            <label class="field field-wide">
+              <span>URL pública de esta web</span>
+              <input id="siteUrl" type="url" inputmode="url" placeholder="https://usuario.github.io/sorteo-navideno/" autocomplete="url">
+              <small>Si ya publicaste en GitHub Pages, pegá la URL. Si no, podés completarla más adelante.</small>
+            </label>
+          </div>
+
+          <div class="people-heading">
+            <div>
+              <h3>Participantes</h3>
+              <p class="muted small">Empezamos con 10 lugares. Podés agregar o quitar personas.</p>
+            </div>
+            <span id="peopleCount" class="count-pill">10 personas</span>
+          </div>
+          <div class="people-columns" aria-hidden="true">
+            <span>Nombre</span>
+            <span>Grupo familiar</span>
+            <span>Características (separadas por coma)</span>
+            <span></span>
+          </div>
+          <div id="peopleList" class="people-list"></div>
+          <button id="addPersonButton" class="button button-quiet add-person" type="button">＋ Agregar persona</button>
+
+          <div class="rule-card">
+            <span class="rule-icon" aria-hidden="true">↗</span>
+            <div>
+              <strong>Reglas del sorteo</strong>
+              <p>Nadie puede regalarse a sí mismo ni a alguien de su mismo grupo familiar. Cada participante recibe exactamente una asignación y cada destinatario aparece una sola vez.</p>
+            </div>
+          </div>
+          <div class="rule-card note-card">
+            <span class="rule-icon" aria-hidden="true">✦</span>
+            <div>
+              <strong>¿Qué características cargar?</strong>
+              <p>Usá entre 3 y 8 rasgos cotidianos que ayuden a distinguir a cada persona. Por ejemplo: usa anteojos, tiene perro, le gusta el mate. Evitá datos sensibles o demasiado privados. Los rasgos también se usan como pistas del juego.</p>
+            </div>
+          </div>
+
+          <div class="form-actions">
+            <p id="setupMessage" class="message" role="status" aria-live="polite"></p>
+            <button id="createDrawButton" class="button button-primary" type="button">Sortear y guardar <span aria-hidden="true">→</span></button>
+          </div>
+        </section>
+
+        <section id="sharePanel" class="panel result-panel hidden" aria-labelledby="shareTitle">
+          <div class="section-heading">
+            <div>
+              <p class="eyebrow">02 / ENLACE ÚNICO</p>
+              <h2 id="shareTitle">El sorteo está listo</h2>
+            </div>
+            <span class="step-number">02</span>
+          </div>
+          <p class="muted">Este es el único enlace que tenés que compartir con toda la familia. No contiene nombres, asignaciones ni la clave de administración.</p>
+          <div class="share-link-box">
+            <input id="shareUrl" type="text" readonly aria-label="Enlace único para toda la familia">
+            <button id="copyShareButton" class="button button-primary" type="button">Copiar enlace</button>
+          </div>
+          <p id="shareMessage" class="message" role="status" aria-live="polite"></p>
+          <div class="result-footnote">El sorteo queda bloqueado después de crearlo. No vuelvas a sortear salvo que quieras borrar y empezar de cero.</div>
+        </section>
+
+        <section class="panel existing-panel" aria-labelledby="existingTitle">
+          <div class="section-heading compact-heading">
+            <div>
+              <p class="eyebrow">¿YA LO CREASTE?</p>
+              <h2 id="existingTitle">Administrar un sorteo existente</h2>
+            </div>
+          </div>
+          <p class="muted small">Comprobá si el sorteo está activo o reinicialo. Reiniciar elimina las asignaciones y las palabras de seguridad.</p>
+          <div class="existing-actions">
+            <button id="checkDrawButton" class="button button-secondary" type="button">Comprobar sorteo</button>
+            <button id="resetDrawButton" class="button button-danger-quiet" type="button" disabled>Reiniciar sorteo</button>
+          </div>
+          <div id="existingSummary" class="summary-box hidden" aria-live="polite"></div>
+          <p id="existingMessage" class="message" role="status" aria-live="polite"></p>
+        </section>
+      </section>
+
+      <!-- Vista pública, compartida por todos los participantes. -->
+      <section id="participantView" class="view participant-view hidden">
+        <div class="hero participant-hero">
+          <p class="eyebrow">EL SECRETO DE ESTA NAVIDAD</p>
+          <h1>¿A quién te<br><em>tocó regalar?</em></h1>
+          <p class="hero-copy">El sorteo ya está hecho. Primero voy a intentar reconocerte; después te doy pistas para que descubras a quién te tocó.</p>
+          <div class="hero-rule"><span></span><span></span><span></span></div>
+        </div>
+
+        <section id="akinatorPanel" class="panel game-panel">
+          <div class="game-topline">
+            <span class="game-avatar" aria-hidden="true">✦</span>
+            <div>
+              <p class="eyebrow">EL GENIO NAVIDEÑO</p>
+              <h2 id="gameTitle">¡Vamos a conocerte!</h2>
+            </div>
+          </div>
+          <p id="gamePrompt" class="game-prompt">Pensá en vos. Te voy a hacer algunas preguntas para descubrir quién sos.</p>
+          <div id="questionArea" class="question-area">
+            <p id="questionText" class="question-text">Preparando la primera pregunta…</p>
+            <div class="answer-buttons">
+              <button id="yesButton" class="button button-primary" type="button">Sí</button>
+              <button id="noButton" class="button button-secondary" type="button">No</button>
+            </div>
+          </div>
+          <div id="identityGuessArea" class="identity-guess-area hidden">
+            <p class="guess-label">MI PRIMERA SOSPECHA ES…</p>
+            <p id="identityGuessName" class="identity-guess-name"></p>
+            <p id="identityGuessNote" class="muted small"></p>
+            <div class="answer-buttons">
+              <button id="identityYesButton" class="button button-primary" type="button">¡Sí, soy yo!</button>
+              <button id="identityNoButton" class="button button-secondary" type="button">No, probá otra vez</button>
+            </div>
+          </div>
+          <div id="securityArea" class="security-area hidden">
+            <p id="securityIntro" class="muted">Antes de seguir, elegí una palabra de seguridad. Te va a servir para volver a consultar tu resultado desde este mismo enlace.</p>
+            <label class="field">
+              <span id="securityLabel">Tu palabra de seguridad</span>
+              <input id="securityWord" type="password" minlength="4" maxlength="40" autocomplete="off" placeholder="Una palabra que recuerdes">
+              <small id="securityHelp">Usá al menos 4 caracteres. No uses una contraseña que utilices en otros sitios.</small>
+            </label>
+            <button id="securityContinueButton" class="button button-primary button-full" type="button">Continuar <span aria-hidden="true">→</span></button>
+          </div>
+          <div id="guessArea" class="guess-area hidden">
+            <div class="guess-intro">
+              <p class="eyebrow">¡TE RECONOCÍ!</p>
+              <p id="playerGreeting" class="player-greeting"></p>
+              <h3>Ahora descubramos tu asignación</h3>
+              <p class="muted small">Leé la pista y elegí quién creés que salió sorteado. Si no acertás, te doy otra.</p>
+            </div>
+            <div class="clue-card">
+              <span class="clue-number">PISTA <b id="clueNumber">1</b></span>
+              <p id="clueText" class="clue-text"></p>
+            </div>
+            <div id="recipientOptions" class="recipient-options"></div>
+            <button id="giveUpButton" class="button button-quiet button-full" type="button">Me rindo, quiero saber</button>
+          </div>
+          <div id="revealArea" class="reveal-area hidden" aria-live="polite">
+            <p class="eyebrow">TU PERSONA SECRETA ES…</p>
+            <p id="recipientName" class="recipient-name"></p>
+            <p class="reveal-reminder">¡Shhh! No cuentes a quién te tocó.</p>
+            <p class="muted small">Tu asignación quedó guardada. Volvé a entrar por el mismo enlace y usá tu palabra de seguridad para recuperarla.</p>
+          </div>
+          <p id="gameMessage" class="message" role="status" aria-live="polite"></p>
+          <div class="game-footer">
+            <button id="restartGameButton" class="text-button hidden" type="button">Volver a empezar</button>
+            <span id="questionCounter" class="question-counter"></span>
+          </div>
+        </section>
+        <p class="privacy-note">El enlace es compartido por todos. Tu resultado solo se consulta después de que el Akinator te reconoce y validás tu palabra de seguridad.</p>
+      </section>
+    </main>
+
+    <footer class="site-footer">
+      <span>Hecho para compartir regalos, no secretos.</span>
+      <span>Un sorteo privado para la familia.</span>
+    </footer>
+  </div>
+  <script src="app.js" defer></script>
+</body>
+</html>
