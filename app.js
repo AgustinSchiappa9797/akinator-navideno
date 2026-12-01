@@ -47,7 +47,7 @@
 
   // Apps Script responde dentro de un iframe porque ContentService/HtmlService
   // no permite una respuesta CORS convencional a una web alojada en GitHub Pages.
-  function apiRequest(endpoint, payload) {
+  function apiRequest(endpoint, payload, timeoutMs = 40000) {
     return new Promise((resolve, reject) => {
       const nonce = randomNonce();
       const frameName = `sorteo_frame_${nonce}`;
@@ -88,13 +88,17 @@
         callback(value);
       };
       const onMessage = (event) => {
-        if (event.source !== iframe.contentWindow) return;
-        if (!event.data || event.data.channel !== 'sorteo-navideno' || event.data.nonce !== nonce) return;
-        finish(resolve, event.data.result);
+        const message = event.data;
+        // HtmlService ejecuta la respuesta dentro de un iframe sandbox. En algunos
+        // navegadores el origen del postMessage es ese iframe interno, no el iframe
+        // usado como target del formulario. Por eso no comparamos event.source:
+        // el nonce aleatorio de 128 bits vincula la respuesta con esta petición.
+        if (!message || message.channel !== 'sorteo-navideno' || message.nonce !== nonce) return;
+        finish(resolve, message.result);
       };
       const timeoutId = window.setTimeout(() => {
-        finish(reject, new Error('Apps Script no respondió. Revisá la URL y que la implementación permita el acceso a cualquier usuario.'));
-      }, 25000);
+        finish(reject, new Error('No llegó la confirmación de Apps Script. La operación podría haberse guardado; comprobá el estado antes de volver a sortear.'));
+      }, timeoutMs);
 
       window.addEventListener('message', onMessage);
       document.body.append(iframe, form);
@@ -234,26 +238,50 @@
     window.setTimeout(() => { button.textContent = original; }, 1800);
   }
 
+  function showActiveDraw(settings, summary) {
+    $('#existingSummary').classList.remove('hidden');
+    $('#existingSummary').textContent = `${summary.title} · ${summary.count} participantes · creado ${summary.createdAt}.`;
+    $('#shareUrl').value = makeSharedLink(settings.endpoint);
+    $('#sharePanel').classList.remove('hidden');
+    $('#resetDrawButton').disabled = false;
+  }
+
   async function createDraw() {
     const button = $('#createDrawButton');
     const message = $('#setupMessage');
+    let settings = null;
+    let requestStarted = false;
     try {
-      const settings = getAdminSettings();
+      settings = getAdminSettings();
       const participants = collectParticipants();
       const title = drawTitleInput.value.trim() || 'Akinator de Navidad';
       button.disabled = true;
       button.textContent = 'Sorteando…';
       setMessage(message, 'Comprobando las reglas y guardando las asignaciones…');
+      requestStarted = true;
       const response = await apiRequest(settings.endpoint, {
         action: 'createDraw', adminToken: settings.adminToken, title, participants
       });
       if (!response || !response.ok) throw new Error(response?.error || 'No se pudo crear el sorteo.');
-      $('#shareUrl').value = makeSharedLink(settings.endpoint);
-      $('#sharePanel').classList.remove('hidden');
       setMessage(message, 'Sorteo generado y guardado. Ya podés compartir un único enlace.', 'success');
       $('#sharePanel').scrollIntoView({ behavior: 'smooth', block: 'start' });
-      await checkDraw(false);
+      try { await checkDraw(false); } catch { /* El sorteo principal ya fue confirmado. */ }
     } catch (error) {
+      // Un POST puede guardar en Sheets y perder solo el mensaje de vuelta. Antes
+      // de mostrar error o permitir otro intento, consultamos si ya hay un sorteo.
+      if (requestStarted && settings) {
+        try {
+          const status = await apiRequest(settings.endpoint, {
+            action: 'adminSummary', adminToken: settings.adminToken
+          }, 18000);
+          if (status && status.ok && status.summary) {
+            showActiveDraw(settings, status.summary);
+            setMessage(message, 'Encontré el sorteo guardado. Recuperé el enlace y no generé otro.', 'success');
+            $('#sharePanel').scrollIntoView({ behavior: 'smooth', block: 'start' });
+            return;
+          }
+        } catch { /* Conservamos el error original si tampoco se pudo consultar. */ }
+      }
       setMessage(message, error.message || 'Ocurrió un error.', 'error');
     } finally {
       button.disabled = false;
@@ -271,11 +299,7 @@
       const response = await apiRequest(settings.endpoint, { action: 'adminSummary', adminToken: settings.adminToken });
       if (!response || !response.ok) throw new Error(response?.error || 'No se pudo consultar el sorteo.');
       const summary = response.summary;
-      $('#existingSummary').classList.remove('hidden');
-      $('#existingSummary').textContent = `${summary.title} · ${summary.count} participantes · creado ${summary.createdAt}.`;
-      $('#shareUrl').value = makeSharedLink(settings.endpoint);
-      $('#sharePanel').classList.remove('hidden');
-      $('#resetDrawButton').disabled = false;
+      showActiveDraw(settings, summary);
       if (showMessage) setMessage(message, 'Sorteo encontrado.', 'success');
       return settings;
     } catch (error) {

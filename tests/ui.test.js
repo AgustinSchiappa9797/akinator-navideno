@@ -24,3 +24,16 @@ test('la nevada es moderada y respeta movimiento reducido', () => {
   assert.match(snow, /Math\.min\(22, Math\.max\(12/);
   assert.match(css, /@media \(prefers-reduced-motion: reduce\)[\s\S]*?\.snowfall\s*\{\s*display:\s*none/);
 });
+
+const app = fs.readFileSync(path.join(root, 'app.js'), 'utf8');
+
+test('la respuesta de Apps Script se valida por canal y nonce, no por event.source', () => {
+  assert.match(app, /message\.channel !== 'sorteo-navideno'/);
+  assert.match(app, /message\.nonce !== nonce/);
+  assert.doesNotMatch(app, /event\.source !== iframe\.contentWindow/);
+});
+
+test('si se pierde la confirmación del sorteo, consulta adminSummary antes de sugerir reintentar', () => {
+  assert.match(app, /action: 'adminSummary', adminToken: settings\.adminToken/);
+  assert.match(app, /Encontré el sorteo guardado/);
+});

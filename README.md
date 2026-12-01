@@ -162,3 +162,8 @@ MIT. Ver `LICENSE`.
 ## Actualización visual: Navidad clásica
 
 La interfaz utiliza una paleta navideña de alto contraste: rojo arándano, verde abeto, dorado y marfil. Se renovaron el encabezado, títulos, tarjetas, botones, formulario de participantes, panel del Akinator, tarjetas de pistas y revelación final. El panel del juego incorpora una ilustración original del genio con indumentaria navideña. Una nevada sutil cae por la pantalla con 12 a 22 copos según el ancho de ventana; usa `pointer-events: none` para no interferir con los controles y respeta `prefers-reduced-motion`. La adaptación móvil se mantiene. Esta actualización es visual: no modifica el algoritmo del sorteo ni el contrato de la API de Apps Script.
+
+
+## Corrección de retorno de Apps Script
+
+El frontend valida la respuesta de `doPost()` mediante un canal y un nonce aleatorio. No compara `event.source` con el iframe del formulario porque HtmlService puede ejecutar el contenido devuelto dentro de un iframe sandbox interno. Si la respuesta inicial se pierde después de que Google Sheets ya guardó el sorteo, la interfaz consulta `adminSummary` y recupera el enlace existente en lugar de iniciar un segundo sorteo. Si actualizás el frontend, no hace falta cambiar ni volver a implementar Apps Script cuando el `Code.gs` no cambió.
