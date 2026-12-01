@@ -136,3 +136,81 @@ test('el Akinator elige una pregunta que divide candidatos y luego identifica', 
   assert.equal(next.ok, true);
   assert.ok(['question', 'guess'].includes(next.kind));
 });
+
+test('recupera directamente la asignación con nombre y palabra válidos sin ejecutar Akinator', () => {
+  const people = samplePeople();
+  const salt = 'salt-ana';
+  const secret = 'nieve-azul';
+  const accessValues = [
+    ['ID', 'Salt', 'Hash palabra de seguridad'],
+    ['1', salt, `${salt}:${secret}`]
+  ];
+  const accessSheet = {
+    getDataRange: () => ({ getValues: () => accessValues }),
+    getRange: (row, column) => ({ getValue: () => accessValues[row - 1][column - 1] })
+  };
+  sandbox.readConfig_ = () => ({ active: 'true' });
+  sandbox.readPeople_ = () => people;
+  sandbox.SpreadsheetApp = {
+    getActiveSpreadsheet: () => ({
+      getSheetByName: name => name === 'Seguridad' ? accessSheet : null
+    })
+  };
+  sandbox.hashToken_ = (word, suppliedSalt) => `${suppliedSalt}:${String(word).toLowerCase()}`;
+
+  const result = sandbox.handleRequest_({
+    action: 'recoverAssignment',
+    playerName: 'ána',
+    recoveryWord: secret
+  });
+  assert.deepEqual(JSON.parse(JSON.stringify(result)), {
+    ok: true,
+    playerName: 'Ana',
+    recipientName: 'Pedro'
+  });
+  assert.deepEqual(Object.keys(result).sort(), ['ok', 'playerName', 'recipientName']);
+});
+
+test('el acceso directo rechaza una palabra incorrecta y no devuelve la asignación', () => {
+  const people = samplePeople();
+  const salt = 'salt-ana';
+  const accessValues = [
+    ['ID', 'Salt', 'Hash palabra de seguridad'],
+    ['1', salt, `${salt}:nieve-azul`]
+  ];
+  const accessSheet = {
+    getDataRange: () => ({ getValues: () => accessValues }),
+    getRange: (row, column) => ({ getValue: () => accessValues[row - 1][column - 1] })
+  };
+  sandbox.readConfig_ = () => ({ active: 'true' });
+  sandbox.readPeople_ = () => people;
+  sandbox.SpreadsheetApp = {
+    getActiveSpreadsheet: () => ({ getSheetByName: name => name === 'Seguridad' ? accessSheet : null })
+  };
+  sandbox.hashToken_ = (word, suppliedSalt) => `${suppliedSalt}:${String(word).toLowerCase()}`;
+
+  assert.throws(() => sandbox.handleRequest_({
+    action: 'recoverAssignment', playerName: 'Ana', recoveryWord: 'palabra-equivocada'
+  }), /no coincide/i);
+});
+
+test('el acceso directo requiere configurar primero una palabra de seguridad', () => {
+  const people = samplePeople();
+  const accessValues = [
+    ['ID', 'Salt', 'Hash palabra de seguridad'],
+    ['1', '', '']
+  ];
+  const accessSheet = {
+    getDataRange: () => ({ getValues: () => accessValues }),
+    getRange: (row, column) => ({ getValue: () => accessValues[row - 1][column - 1] })
+  };
+  sandbox.readConfig_ = () => ({ active: 'true' });
+  sandbox.readPeople_ = () => people;
+  sandbox.SpreadsheetApp = {
+    getActiveSpreadsheet: () => ({ getSheetByName: name => name === 'Seguridad' ? accessSheet : null })
+  };
+
+  assert.throws(() => sandbox.handleRequest_({
+    action: 'recoverAssignment', playerName: 'Ana', recoveryWord: 'nieve-azul'
+  }), /primera vez/i);
+});

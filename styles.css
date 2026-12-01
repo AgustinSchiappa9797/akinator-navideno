@@ -661,3 +661,23 @@ h2 { color: var(--forest); }
   .snowfall { display: none; }
   .snowflake { animation: none !important; }
 }
+
+
+/* Acceso directo para quienes ya configuraron su palabra de seguridad. */
+.direct-access-strip { margin: 0 0 18px; }
+.direct-access-strip .button { width: 100%; }
+.direct-recovery-area { text-align: left; }
+.direct-recovery-heading { text-align: center; }
+.direct-recovery-heading .eyebrow { margin: 0 0 7px; color: var(--red); }
+.direct-recovery-heading h3 {
+  margin: 0 0 9px;
+  color: var(--forest);
+  font-family: 'Playfair Display', Georgia, serif;
+  font-size: clamp(23px, 4vw, 29px);
+}
+.direct-recovery-heading .muted { margin: 0; }
+.direct-recovery-area .field { width: 100%; }
+.direct-recovery-area .text-button { align-self: center; margin-top: 2px; }
+@media (max-width: 700px) {
+  .direct-recovery-area { padding: 20px 14px; }
+}

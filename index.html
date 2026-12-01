@@ -144,7 +144,6 @@
         <div class="hero participant-hero">
           <p class="eyebrow">EL SECRETO DE ESTA NAVIDAD</p>
           <h1>¿A quién te<br><em>tocó regalar?</em></h1>
-          <p class="hero-copy">El sorteo ya está hecho. Primero voy a intentar reconocerte; después te doy pistas para que descubras a quién te tocó.</p>
           <div class="hero-rule"><span></span><span></span><span></span></div>
         </div>
 
@@ -157,6 +156,27 @@
               <p class="mascot-caption">Tengo algunas preguntas para vos…</p>
             </div>
           </div>
+          <div class="direct-access-strip">
+            <button id="openDirectRecoveryButton" class="button button-quiet button-full" type="button">Ya sé quién soy · Consultar mi asignación</button>
+          </div>
+          <section id="directRecoveryArea" class="security-area direct-recovery-area hidden" aria-labelledby="directRecoveryTitle">
+            <div class="direct-recovery-heading">
+              <p class="eyebrow">ACCESO DIRECTO</p>
+              <h3 id="directRecoveryTitle">Consultá tu asignación</h3>
+              <p class="muted">Ingresá tu nombre y la palabra de seguridad que configuraste anteriormente. No hace falta repetir el Akinator.</p>
+            </div>
+            <label class="field">
+              <span>Tu nombre</span>
+              <input id="directPlayerName" type="text" maxlength="80" autocomplete="name" placeholder="Como figura en el sorteo">
+            </label>
+            <label class="field">
+              <span>Tu palabra de seguridad</span>
+              <input id="directRecoveryWord" type="password" minlength="4" maxlength="40" autocomplete="off" placeholder="Tu palabra de seguridad">
+              <small>Usá la misma palabra que registraste la primera vez.</small>
+            </label>
+            <button id="directRecoverySubmitButton" class="button button-primary button-full" type="button">Ver mi asignación <span aria-hidden="true">→</span></button>
+            <button id="directRecoveryBackButton" class="text-button" type="button">Volver al Akinator</button>
+          </section>
           <p id="gamePrompt" class="game-prompt">Pensá en vos. Te voy a hacer algunas preguntas para descubrir quién sos.</p>
           <div id="questionArea" class="question-area">
             <p id="questionText" class="question-text">Preparando la primera pregunta…</p>
@@ -209,14 +229,9 @@
             <span id="questionCounter" class="question-counter"></span>
           </div>
         </section>
-        <p class="privacy-note">El enlace es compartido por todos. Tu resultado solo se consulta después de que el Akinator te reconoce y validás tu palabra de seguridad.</p>
       </section>
     </main>
 
-    <footer class="site-footer">
-      <span>Hecho para compartir regalos, no secretos.</span>
-      <span>Un sorteo privado para la familia.</span>
-    </footer>
   </div>
   <audio id="christmasMusic" loop preload="none">
     <source src="assets/all-i-want-for-christmas-is-you.ogg" type="audio/ogg">

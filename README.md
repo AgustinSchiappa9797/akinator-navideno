@@ -9,7 +9,7 @@ Una web estática para organizar un amigo invisible familiar. La interfaz se pub
 3. Se comparte **un único enlace genérico** con toda la familia.
 4. El Akinator hace preguntas para reconocer a quien está jugando. La persona confirma la identidad y configura una palabra de seguridad en su primer ingreso.
 5. El juego muestra pistas sobre el destinatario y la persona intenta adivinar quién le tocó. Puede revelar el resultado cuando quiera.
-6. Para volver a consultar la asignación, se entra por el mismo enlace, se juega nuevamente y se escribe la palabra de seguridad.
+6. Para volver a consultar la asignación, se puede volver a jugar al Akinator o elegir **Consultar mi asignación** e ingresar el nombre y la palabra de seguridad ya registrada.
 
 No hay cuentas, IDs visibles ni enlaces individuales.
 
@@ -125,9 +125,9 @@ Si alguien olvida su palabra:
 
 1. El organizador abre el proyecto de Apps Script.
 2. En el editor ejecuta `resetRecoveryWord("Nombre exacto")`, usando el nombre tal como figura en el sorteo.
-3. La persona vuelve a abrir el enlace familiar, juega al Akinator y crea una nueva palabra de seguridad.
+3. La persona vuelve a abrir el enlace familiar, juega una vez al Akinator y crea una nueva palabra de seguridad.
 
-Si alguien solo olvidó a quién le tocó, no hace falta reiniciar nada: entra al mismo enlace, se identifica y escribe su palabra.
+Si alguien solo olvidó a quién le tocó y ya tiene palabra configurada, no hace falta repetir el Akinator: pulsa **Ya sé quién soy · Consultar mi asignación**, ingresa su nombre y su palabra de seguridad, y ve directamente el resultado.
 
 ---
 
@@ -135,7 +135,7 @@ Si alguien solo olvidó a quién le tocó, no hace falta reiniciar nada: entra a
 
 - La hoja de cálculo debe permanecer privada; nunca publiques ni compartas el archivo de Google Sheets.
 - `ADMIN_TOKEN` solo se usa en el panel del organizador. No está incluido en el frontend público ni en el enlace familiar.
-- Las asignaciones no se incluyen en la URL ni se devuelven durante las preguntas de identidad. Para consultar una asignación se necesita la identidad seleccionada por el Akinator y la palabra de seguridad correspondiente.
+- Las asignaciones no se incluyen en la URL ni se devuelven durante las preguntas de identidad. Para consultar una asignación se necesita pasar por el Akinator y validar la palabra de seguridad, o usar el acceso directo con el nombre del participante y su palabra de seguridad correspondiente.
 - **El Akinator es una forma lúdica de identificación, no una autenticación fuerte.** Alguien que conozca suficientemente las características de un familiar podría intentar hacerse pasar por él antes de que esa persona registre su palabra de seguridad. Para un sorteo de una familia de confianza suele ser un compromiso razonable; no lo uses para información de alto riesgo.
 - La palabra de seguridad protege las consultas posteriores, pero conviene elegir una palabra poco obvia y distinta de contraseñas personales.
 - El proyecto no tiene analítica ni servicios externos de tracking. La tipografía puede cargarse desde Google Fonts; si preferís no hacer esa solicitud, quitá el `@import` inicial de `styles.css`.
@@ -167,3 +167,8 @@ La interfaz utiliza una paleta navideña de alto contraste: rojo arándano, verd
 ## Corrección de retorno de Apps Script
 
 El frontend valida la respuesta de `doPost()` mediante un canal y un nonce aleatorio. No compara `event.source` con el iframe del formulario porque HtmlService puede ejecutar el contenido devuelto dentro de un iframe sandbox interno. Si la respuesta inicial se pierde después de que Google Sheets ya guardó el sorteo, la interfaz consulta `adminSummary` y recupera el enlace existente en lugar de iniciar un segundo sorteo. Si actualizás el frontend, no hace falta cambiar ni volver a implementar Apps Script cuando el `Code.gs` no cambió.
+
+
+## Acceso directo a la asignación
+
+La vista familiar incluye **Ya sé quién soy · Consultar mi asignación**. Este flujo no ejecuta las preguntas del Akinator: envía el nombre escrito y la palabra de seguridad al endpoint `recoverAssignment`. Apps Script compara el nombre sin distinguir mayúsculas ni acentos, valida el hash salado de la palabra y devuelve exclusivamente el destinatario de esa persona. Si todavía no se configuró una palabra de seguridad, el participante debe identificarse una primera vez con el Akinator para crearla.

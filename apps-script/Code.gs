@@ -91,6 +91,8 @@ function handleRequest_(payload) {
       return identityStep_(payload);
     case 'authenticate':
       return authenticate_(payload);
+    case 'recoverAssignment':
+      return recoverAssignment_(payload);
     case 'guessRecipient':
       return guessRecipient_(payload);
     case 'revealAssignment':
@@ -287,6 +289,43 @@ function gameData_(giver, people) {
     clues: shuffle_(recipient.traits.slice()),
     clueCount: recipient.traits.length
   };
+}
+
+/**
+ * Recupera directamente la asignación sin ejecutar el Akinator.
+ * Requiere el nombre del participante y la palabra de seguridad ya registrada.
+ * La API devuelve únicamente el destinatario de la persona autenticada.
+ */
+function recoverAssignment_(payload) {
+  if (readConfig_().active !== 'true') throw new Error('Este sorteo no está activo.');
+
+  const playerName = cleanText_(payload.playerName, 80);
+  const word = cleanText_(payload.recoveryWord, 40);
+  if (!playerName) throw new Error('Ingresá tu nombre tal como figura en el sorteo.');
+  if (word.length < 4) throw new Error('Ingresá tu palabra de seguridad (al menos 4 caracteres).');
+
+  const people = readPeople_();
+  const giver = people.find(function (person) {
+    return normalize_(person.name) === normalize_(playerName);
+  });
+  if (!giver) throw new Error('No encontré ese nombre en este sorteo. Revisá cómo está escrito.');
+
+  const accessSheet = SpreadsheetApp.getActiveSpreadsheet().getSheetByName(SHEET_ACCESS);
+  const row = findAccessRow_(accessSheet, giver.id);
+  if (!row) throw new Error('No se encontró tu registro de seguridad. Contactá a quien organizó el sorteo.');
+
+  const salt = String(accessSheet.getRange(row, 2).getValue() || '');
+  const storedHash = String(accessSheet.getRange(row, 3).getValue() || '');
+  if (!storedHash) {
+    throw new Error('Todavía no configuraste una palabra de seguridad. La primera vez necesitás identificarte con el Akinator y crearla.');
+  }
+  if (hashToken_(word, salt) !== storedHash) {
+    throw new Error('La palabra de seguridad no coincide. Revisá que esté bien escrita.');
+  }
+
+  const recipient = people.find(function (person) { return person.id === giver.recipientId; });
+  if (!recipient) throw new Error('No pude encontrar la asignación guardada. Contactá a quien organizó el sorteo.');
+  return { ok: true, playerName: giver.name, recipientName: recipient.name };
 }
 
 function guessRecipient_(payload) {

@@ -37,3 +37,21 @@ test('si se pierde la confirmación del sorteo, consulta adminSummary antes de s
   assert.match(app, /action: 'adminSummary', adminToken: settings\.adminToken/);
   assert.match(app, /Encontré el sorteo guardado/);
 });
+
+test('la vista familiar omite los textos solicitados y ofrece acceso directo', () => {
+  assert.doesNotMatch(html, /El sorteo ya está hecho\. Primero voy a intentar reconocerte/);
+  assert.doesNotMatch(html, /Hecho para compartir regalos, no secretos\./);
+  assert.doesNotMatch(html, /Un sorteo privado para la familia\./);
+  assert.doesNotMatch(html, /El enlace es compartido por todos\./);
+  assert.match(html, /id="openDirectRecoveryButton"/);
+  assert.match(html, /id="directPlayerName"/);
+  assert.match(html, /id="directRecoveryWord"/);
+  assert.match(html, /id="directRecoverySubmitButton"/);
+});
+
+test('el acceso directo no inicia el Akinator y llama a la acción de recuperación', () => {
+  assert.match(app, /function openDirectRecovery\(\)/);
+  assert.match(app, /directRecoveryMode = true/);
+  assert.match(app, /action: 'recoverAssignment', playerName, recoveryWord: word/);
+  assert.match(html, /id="directRecoveryBackButton"/);
+});

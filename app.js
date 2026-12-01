@@ -22,6 +22,7 @@
   let recoveryWord = '';
   let clueIndex = 0;
   let currentClues = [];
+  let directRecoveryMode = false;
 
   function setMessage(element, message, type = '') {
     element.textContent = message;
@@ -343,11 +344,16 @@
 
     $('#gameTitle').textContent = '¡Vamos a conocerte!';
     $('#gamePrompt').textContent = 'Pensá en vos. Te voy a hacer algunas preguntas para descubrir quién sos.';
+    directRecoveryMode = false;
     $('#questionArea').classList.remove('hidden');
     $('#identityGuessArea').classList.add('hidden');
     $('#securityArea').classList.add('hidden');
+    $('#directRecoveryArea').classList.add('hidden');
     $('#guessArea').classList.add('hidden');
     $('#revealArea').classList.add('hidden');
+    $('#gamePrompt').classList.remove('hidden');
+    $('#directPlayerName').value = '';
+    $('#directRecoveryWord').value = '';
     $('#restartGameButton').classList.add('hidden');
     $('#questionCounter').textContent = '';
     $('#securityWord').value = '';
@@ -356,6 +362,7 @@
   }
 
   async function requestIdentityStep() {
+    if (directRecoveryMode) return;
     const yes = $('#yesButton');
     const no = $('#noButton');
     yes.disabled = true;
@@ -365,6 +372,7 @@
       const response = await apiRequest(apiUrl, {
         action: 'identityStep', answers, excludedIds: excludedIdentityIds
       });
+      if (directRecoveryMode) return;
       if (!response || !response.ok) throw new Error(response?.error || 'No pude analizar tus respuestas.');
       $('#questionArea').classList.add('hidden');
       $('#identityGuessArea').classList.add('hidden');
@@ -389,6 +397,7 @@
       }
       setMessage($('#gameMessage'), '');
     } catch (error) {
+      if (directRecoveryMode) return;
       setMessage($('#gameMessage'), error.message || 'Ocurrió un error.', 'error');
       $('#restartGameButton').classList.remove('hidden');
     } finally {
@@ -475,6 +484,55 @@
     }
   }
 
+  function openDirectRecovery() {
+    directRecoveryMode = true;
+    $('#questionArea').classList.add('hidden');
+    $('#identityGuessArea').classList.add('hidden');
+    $('#securityArea').classList.add('hidden');
+    $('#guessArea').classList.add('hidden');
+    $('#revealArea').classList.add('hidden');
+    $('#gamePrompt').classList.add('hidden');
+    $('#directRecoveryArea').classList.remove('hidden');
+    $('#gameTitle').textContent = 'Consultá tu asignación';
+    $('#questionCounter').textContent = '';
+    $('#directPlayerName').value = '';
+    $('#directRecoveryWord').value = '';
+    setMessage($('#gameMessage'), '');
+    $('#directPlayerName').focus();
+  }
+
+  async function recoverDirectly() {
+    const playerName = $('#directPlayerName').value.trim();
+    const word = $('#directRecoveryWord').value.trim();
+    if (!playerName) {
+      setMessage($('#gameMessage'), 'Ingresá tu nombre tal como figura en el sorteo.', 'error');
+      $('#directPlayerName').focus();
+      return;
+    }
+    if (word.length < 4) {
+      setMessage($('#gameMessage'), 'Ingresá tu palabra de seguridad (al menos 4 caracteres).', 'error');
+      $('#directRecoveryWord').focus();
+      return;
+    }
+
+    const button = $('#directRecoverySubmitButton');
+    button.disabled = true;
+    button.textContent = 'Consultando…';
+    try {
+      const response = await apiRequest(apiUrl, {
+        action: 'recoverAssignment', playerName, recoveryWord: word
+      });
+      if (!response || !response.ok) throw new Error(response?.error || 'No se pudo recuperar tu asignación.');
+      $('#directRecoveryArea').classList.add('hidden');
+      revealRecipient(response.recipientName);
+    } catch (error) {
+      setMessage($('#gameMessage'), error.message || 'Ocurrió un error.', 'error');
+    } finally {
+      button.disabled = false;
+      button.innerHTML = 'Ver mi asignación <span aria-hidden="true">→</span>';
+    }
+  }
+
   function renderRecipientOptions() {
     const container = $('#recipientOptions');
     container.replaceChildren();
@@ -541,7 +599,12 @@
   }
 
   function revealRecipient(name) {
+    $('#questionArea').classList.add('hidden');
+    $('#identityGuessArea').classList.add('hidden');
+    $('#securityArea').classList.add('hidden');
+    $('#directRecoveryArea').classList.add('hidden');
     $('#guessArea').classList.add('hidden');
+    $('#gamePrompt').classList.add('hidden');
     $('#revealArea').classList.remove('hidden');
     $('#recipientName').textContent = name;
     $('#gameTitle').textContent = '¡Misión cumplida!';
@@ -588,6 +651,15 @@
       if (event.key === 'Enter') continueWithSecurityWord();
     });
     $('#giveUpButton').addEventListener('click', giveUp);
+    $('#openDirectRecoveryButton').addEventListener('click', openDirectRecovery);
+    $('#directRecoverySubmitButton').addEventListener('click', recoverDirectly);
+    $('#directRecoveryBackButton').addEventListener('click', resetPlayerGame);
+    $('#directPlayerName').addEventListener('keydown', event => {
+      if (event.key === 'Enter') $('#directRecoveryWord').focus();
+    });
+    $('#directRecoveryWord').addEventListener('keydown', event => {
+      if (event.key === 'Enter') recoverDirectly();
+    });
     $('#restartGameButton').addEventListener('click', resetPlayerGame);
     resetPlayerGame();
   }
