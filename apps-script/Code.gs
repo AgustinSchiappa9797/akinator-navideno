@@ -188,48 +188,71 @@ function resetDraw_() {
 }
 
 /**
- * Hace una pregunta que divide lo mejor posible el conjunto de candidatos.
- * Las respuestas son hechos sobre la persona que está jugando, no sobre su regalo.
+ * Elige una pregunta que separe a los candidatos usando hechos conocidos.
+ * MUY IMPORTANTE: que una característica no figure en la ficha significa
+ * DESCONOCIDO, no significa "No". Solo se descarta a alguien cuando hay un
+ * dato explícito que contradice la respuesta.
  */
 function identityStep_(payload) {
   const people = readPeople_();
   if (!people.length || readConfig_().active !== 'true') throw new Error('Todavía no hay un sorteo activo.');
+
   const candidates = filterIdentityCandidates_(people, payload.answers, payload.excludedIds);
   if (!candidates.length) return { ok: true, kind: 'none' };
   if (candidates.length === 1) {
     return { ok: true, kind: 'guess', person: { id: candidates[0].id, name: candidates[0].name }, candidateCount: 1 };
   }
 
-  const asked = normalizeAnswerKeys_(payload.answers);
-  const traits = {};
+  const answers = normalizeIdentityAnswers_(payload.answers);
+  const available = {};
   candidates.forEach(function (person) {
-    person.traits.forEach(function (trait) {
-      const key = normalize_(trait);
-      if (!asked[key]) traits[key] = trait;
+    person.traits.forEach(function (rawTrait) {
+      const fact = parseTraitFact_(rawTrait);
+      if (!answers.hasOwnProperty(fact.key) && !available[fact.key]) {
+        available[fact.key] = { key: fact.key, question: fact.question };
+      }
     });
   });
 
-  let bestTrait = '';
-  let bestDifference = Number.MAX_SAFE_INTEGER;
-  Object.keys(traits).forEach(function (key) {
+  let best = null;
+  let bestScore = Number.MAX_SAFE_INTEGER;
+  Object.keys(available).forEach(function (key) {
     let yesCount = 0;
+    let noCount = 0;
+    let unknownCount = 0;
     candidates.forEach(function (person) {
-      if (person.traits.some(function (trait) { return normalize_(trait) === key; })) yesCount += 1;
+      const value = knownFactValue_(person, key);
+      if (value === true) yesCount += 1;
+      else if (value === false) noCount += 1;
+      else unknownCount += 1;
     });
-    const noCount = candidates.length - yesCount;
+
+    // No preguntar algo si la base no conoce al menos un Sí y un No.
     if (yesCount === 0 || noCount === 0) return;
-    const difference = Math.abs(yesCount - noCount);
-    if (difference < bestDifference) {
-      bestDifference = difference;
-      bestTrait = traits[key];
+
+    // Preferimos divisiones equilibradas y penalizamos preguntas con demasiados desconocidos.
+    const score = Math.abs(yesCount - noCount) + (unknownCount * 0.35);
+    if (score < bestScore) {
+      bestScore = score;
+      best = available[key];
     }
   });
 
-  if (bestTrait) return { ok: true, kind: 'question', trait: bestTrait, candidateCount: candidates.length };
+  if (best) {
+    return {
+      ok: true,
+      kind: 'question',
+      traitKey: best.key,
+      question: best.question,
+      candidateCount: candidates.length
+    };
+  }
 
-  // Si dos personas cargaron exactamente los mismos rasgos, se intenta una por vez.
+  // Si los datos no permiten separar más, prueba candidatos de a uno.
+  // Al responder "No", el frontend excluye solo esa sospecha y vuelve a consultar.
   return { ok: true, kind: 'guess', person: { id: candidates[0].id, name: candidates[0].name }, candidateCount: candidates.length };
 }
+
 
 /**
  * Valida la identidad por las respuestas del Akinator y, en la primera visita,
@@ -374,17 +397,164 @@ function authenticateGiverWithWord_(payload) {
   return giver;
 }
 
-function filterIdentityCandidates_(people, answers, excludedIds) {
-  const normalizedAnswers = {};
-  if (answers && typeof answers === 'object') {
-    Object.keys(answers).forEach(function (trait) { normalizedAnswers[normalize_(trait)] = Boolean(answers[trait]); });
+/**
+ * Convierte una característica cargada en una afirmación positiva/negativa.
+ * Ejemplos:
+ * - "tiene hijos"   => key=tiene hijos, value=true
+ * - "no tiene hijos"=> key=tiene hijos, value=false
+ * - "es hombre" y "es mujer" comparten la pregunta "¿Sos hombre?"
+ * - "es rubia" y "es morocho/morocha" comparten la pregunta del pelo rubio.
+ */
+function parseTraitFact_(rawTrait) {
+  const original = cleanText_(rawTrait, 100);
+  let text = normalize_(original);
+  let negative = false;
+  if (/^no\s+/.test(text)) {
+    negative = true;
+    text = text.replace(/^no\s+/, '').trim();
   }
+
+  if (text === 'es hombre' || text === 'es mujer') {
+    const isManFact = text === 'es hombre';
+    return {
+      key: 'genero_hombre',
+      value: negative ? !isManFact : isManFact,
+      question: '¿Sos hombre?'
+    };
+  }
+
+  if (text === 'es rubia' || text === 'es rubio' || text === 'es morocho' || text === 'es morocha') {
+    const isBlondFact = text === 'es rubia' || text === 'es rubio';
+    return {
+      key: 'cabello_rubio',
+      value: negative ? !isBlondFact : isBlondFact,
+      question: '¿Tenés el pelo rubio?'
+    };
+  }
+
+  if (text === 'tiene perra' || text === 'tiene perro') {
+    return {
+      key: 'tiene perro',
+      value: !negative,
+      question: '¿Tenés perro?'
+    };
+  }
+
+  return {
+    key: text,
+    value: !negative,
+    question: questionForTrait_(text)
+  };
+}
+
+function questionForTrait_(trait) {
+  const t = normalize_(trait);
+  const exactQuestions = {
+    'tiene hijos': '¿Tenés hijos?',
+    'hace actividad fisica': '¿Hacés actividad física?',
+    'tiene gatos': '¿Tenés gatos?',
+    'tiene mascotas': '¿Tenés mascotas?',
+    'tiene auto propio': '¿Tenés auto propio?',
+    'tiene plantas y le gusta cuidarlas': '¿Tenés plantas y te gusta cuidarlas?',
+    'le gusta leer libros': '¿Te gusta leer libros?',
+    'tiene tatuajes': '¿Tenés tatuajes?',
+    'suele usar reloj': '¿Solés usar reloj?',
+    'le gusta la playa': '¿Te gusta la playa?',
+    'sale de joda': '¿Salís de joda?',
+    'le gusta sacar fotos': '¿Te gusta sacar fotos?',
+    'viaja mucho': '¿Viajás mucho?',
+    'duerme poco': '¿Dormís poco?',
+    'le gusta cocinar': '¿Te gusta cocinar?',
+    'hace asados': '¿Hacés asados?',
+    'come picante': '¿Comés picante?',
+    'toma vino': '¿Tomás vino?',
+    'siempre repite plato': '¿Sos de repetir el plato?',
+    'le gusta jugar al burako': '¿Te gusta jugar al burako?',
+    'tiene mas de 80 anos': '¿Tenés más de 80 años?',
+    'toma mate todos los dias': '¿Tomás mate todos los días?',
+    'suele organizar los encuentros familiares': '¿Solés organizar los encuentros familiares?',
+    'le gusta andar en bicicleta': '¿Te gusta andar en bicicleta?',
+    'le gusta tomar sol': '¿Te gusta tomar sol?',
+    'toma alcohol': '¿Tomás alcohol?',
+    'estudia una carrera': '¿Estudiás una carrera?',
+    'usa anteojos': '¿Usás anteojos?',
+    'ensena': '¿Trabajás enseñando?'
+  };
+  if (exactQuestions[t]) return exactQuestions[t];
+
+  let match;
+  if ((match = t.match(/^tiene (.+)$/))) return '¿Tenés ' + match[1] + '?';
+  if ((match = t.match(/^es (.+)$/))) return '¿Sos ' + match[1] + '?';
+  if ((match = t.match(/^hace (.+)$/))) return '¿Hacés ' + match[1] + '?';
+  if ((match = t.match(/^le gusta (.+)$/))) return '¿Te gusta ' + match[1] + '?';
+  if ((match = t.match(/^come (.+)$/))) return '¿Comés ' + match[1] + '?';
+  if ((match = t.match(/^toma (.+)$/))) return '¿Tomás ' + match[1] + '?';
+  if ((match = t.match(/^duerme (.+)$/))) return '¿Dormís ' + match[1] + '?';
+  if ((match = t.match(/^sale (.+)$/))) return '¿Salís ' + match[1] + '?';
+  if ((match = t.match(/^viaja (.+)$/))) return '¿Viajás ' + match[1] + '?';
+  if ((match = t.match(/^usa (.+)$/))) return '¿Usás ' + match[1] + '?';
+  if ((match = t.match(/^suele (.+)$/))) return '¿Solés ' + match[1] + '?';
+  if ((match = t.match(/^estudia (.+)$/))) return '¿Estudiás ' + match[1] + '?';
+  return '¿Esto te describe: ' + trait + '?';
+}
+
+/**
+ * Devuelve true/false si la ficha conoce el dato; null si es desconocido o contradictorio.
+ * Deriva algunas categorías generales de rasgos específicos sin alterar la tabla:
+ * - tener perro/gato implica tener mascotas;
+ * - tomar vino implica tomar alcohol.
+ */
+function knownFactValue_(person, requestedKey) {
+  const derivedKeys = {
+    'tiene mascotas': ['tiene perro', 'tiene gato', 'tiene gatos', 'tiene mascotas'],
+    'toma alcohol': ['toma vino', 'toma alcohol']
+  };
+  const acceptedKeys = derivedKeys[requestedKey] || [requestedKey];
+  let found = null;
+
+  for (let i = 0; i < person.traits.length; i += 1) {
+    const fact = parseTraitFact_(person.traits[i]);
+    if (acceptedKeys.indexOf(fact.key) === -1) continue;
+    // Para las categorías derivadas, una negación específica (por ejemplo,
+    // "no tiene gatos") no significa que no tenga ninguna mascota.
+    if (requestedKey === 'tiene mascotas' && fact.key !== 'tiene mascotas' && fact.value === false) continue;
+    if (requestedKey === 'toma alcohol' && fact.key !== 'toma alcohol' && fact.value === false) continue;
+    if (found !== null && found !== fact.value) return null;
+    found = fact.value;
+  }
+  return found;
+}
+
+/**
+ * Acepta las claves nuevas del frontend. También tolera sesiones antiguas que
+ * enviaban el texto literal de la característica, invirtiendo correctamente
+ * respuestas a frases negativas como "no tiene hijos".
+ */
+function normalizeIdentityAnswers_(answers) {
+  const result = {};
+  if (!answers || typeof answers !== 'object') return result;
+  Object.keys(answers).forEach(function (rawKey) {
+    const normalizedKey = normalize_(rawKey);
+    const answer = Boolean(answers[rawKey]);
+    if (normalizedKey === 'genero_hombre' || normalizedKey === 'cabello_rubio') {
+      result[normalizedKey] = answer;
+      return;
+    }
+    const fact = parseTraitFact_(rawKey);
+    result[fact.key] = answer ? fact.value : !fact.value;
+  });
+  return result;
+}
+
+function filterIdentityCandidates_(people, answers, excludedIds) {
+  const normalizedAnswers = normalizeIdentityAnswers_(answers);
   const excluded = Array.isArray(excludedIds) ? excludedIds.map(String) : [];
   return people.filter(function (person) {
     if (excluded.indexOf(person.id) !== -1) return false;
     for (const key in normalizedAnswers) {
-      const hasTrait = person.traits.some(function (trait) { return normalize_(trait) === key; });
-      if (hasTrait !== normalizedAnswers[key]) return false;
+      const knownValue = knownFactValue_(person, key);
+      // Desconocido no equivale a No: el candidato permanece hasta tener datos.
+      if (knownValue !== null && knownValue !== normalizedAnswers[key]) return false;
     }
     return true;
   });
@@ -392,9 +562,8 @@ function filterIdentityCandidates_(people, answers, excludedIds) {
 
 function normalizeAnswerKeys_(answers) {
   const result = {};
-  if (answers && typeof answers === 'object') {
-    Object.keys(answers).forEach(function (trait) { result[normalize_(trait)] = true; });
-  }
+  const normalized = normalizeIdentityAnswers_(answers);
+  Object.keys(normalized).forEach(function (key) { result[key] = true; });
   return result;
 }
 
@@ -643,10 +812,102 @@ function shuffleStable_(items) {
 }
 
 /**
- * Herramienta manual del organizador si alguien olvida su palabra de seguridad.
- * Ejecutar desde Apps Script, cambiando el nombre por el de la persona.
- * La persona volverá a entrar al enlace, jugar al Akinator y crear una nueva.
+ * Padrón confirmado de los 10 participantes.
+ * Cada persona tiene 12 hechos conocidos. Los rasgos negativos se escriben
+ * como "no ..."; el Akinator los convierte en preguntas positivas de Sí/No.
  */
+function perfilesConfirmados_() {
+  return {
+    'agus': {
+      name: 'Agus', traits: ['es hombre', 'hace actividad fisica', 'tiene gatos', 'no tiene hijos', 'hace asados', 'come picante', 'toma vino', 'siempre repite plato', 'duerme poco', 'le gusta leer libros', 'tiene tatuajes', 'suele usar reloj']
+    },
+    'nathi': {
+      name: 'Nathi', traits: ['es mujer', 'hace actividad fisica', 'tiene gatos', 'no tiene hijos', 'tiene plantas y le gusta cuidarlas', 'le gusta leer libros', 'tiene tatuajes', 'suele usar reloj', 'no tiene auto propio', 'le gusta la playa', 'no sale de joda', 'no le gusta sacar fotos']
+    },
+    'debi': {
+      name: 'Debi', traits: ['es mujer', 'tiene auto propio', 'viaja mucho', 'es rubia', 'le gusta sacar fotos', 'duerme poco', 'tiene hijos', 'no tiene mascotas', 'no hace actividad fisica', 'no toma mate todos los dias', 'le gusta cocinar', 'no le gusta la playa']
+    },
+    'pilu': {
+      name: 'Pilu', traits: ['es mujer', 'hace actividad fisica', 'sale de joda', 'enseña', 'no tiene hijos', 'toma vino', 'le gusta sacar fotos', 'le gusta leer libros', 'tiene tatuajes', 'suele usar reloj', 'no tiene auto propio', 'no tiene mascotas']
+    },
+    'lina': {
+      name: 'Lina', traits: ['es mujer', 'le gusta cocinar', 'es rubia', 'le gusta jugar al burako', 'tiene mas de 80 años', 'toma mate todos los dias', 'toma vino', 'duerme poco', 'suele organizar los encuentros familiares', 'tiene plantas y le gusta cuidarlas', 'tiene hijos', 'no tiene mascotas']
+    },
+    'guille': {
+      name: 'Guille', traits: ['es hombre', 'tiene auto propio', 'le gusta cocinar', 'es morocho', 'le gusta jugar al burako', 'hace asados', 'come picante', 'toma vino', 'siempre repite plato', 'suele organizar los encuentros familiares', 'le gusta leer libros', 'suele usar reloj']
+    },
+    'martin': {
+      name: 'Martin', traits: ['es hombre', 'tiene hijos', 'hace actividad fisica', 'tiene perra', 'tiene auto propio', 'le gusta la playa', 'es morocho', 'hace asados', 'come picante', 'toma vino', 'siempre repite plato', 'le gusta andar en bicicleta']
+    },
+    'caro': {
+      name: 'Caro', traits: ['es mujer', 'hace actividad fisica', 'tiene perra', 'le gusta la playa', 'enseña', 'es morocha', 'le gusta andar en bicicleta', 'tiene hijos', 'no tiene auto propio', 'no tiene gatos', 'le gusta tomar sol', 'no toma alcohol']
+    },
+    'tizi': {
+      name: 'Tizi', traits: ['es mujer', 'hace actividad fisica', 'tiene perra', 'le gusta la playa', 'sale de joda', 'enseña', 'no tiene hijos', 'no tiene auto propio', 'no tiene gatos', 'le gusta sacar fotos', 'estudia una carrera', 'tiene tatuajes']
+    },
+    'juani': {
+      name: 'Juani', traits: ['es mujer', 'hace actividad fisica', 'tiene perra', 'le gusta la playa', 'sale de joda', 'no tiene hijos', 'le gusta jugar al burako', 'no tiene auto propio', 'no tiene gatos', 'le gusta sacar fotos', 'es menor de edad', 'no usa anteojos']
+    }
+  };
+}
+
+/**
+ * Actualiza SOLO el nombre visible y la columna Características de Personas.
+ * Conserva IDs, grupos familiares y Recibe ID: NO vuelve a sortear.
+ * Verifica antes que estén los 10 nombres, una sola vez cada uno, con 12 rasgos.
+ * Ejecutar manualmente una sola vez para aplicar las respuestas confirmadas.
+ */
+function actualizarPerfilesConfirmados() {
+  const profiles = perfilesConfirmados_();
+  const aliases = { nahti: 'nathi' };
+  Object.keys(profiles).forEach(function (key) {
+    if (profiles[key].traits.length !== 12) {
+      throw new Error('El perfil de ' + profiles[key].name + ' no tiene exactamente 12 características.');
+    }
+  });
+
+  const sheet = SpreadsheetApp.getActiveSpreadsheet().getSheetByName(SHEET_PEOPLE);
+  if (!sheet) throw new Error('No existe la pestaña Personas.');
+  const values = sheet.getDataRange().getValues();
+  const rowsByProfile = {};
+
+  for (let row = 1; row < values.length; row += 1) {
+    const rawName = normalize_(values[row][1]);
+    const key = aliases[rawName] || rawName;
+    if (!profiles[key]) continue;
+    if (!rowsByProfile[key]) rowsByProfile[key] = [];
+    rowsByProfile[key].push(row + 1);
+  }
+
+  const missing = [];
+  const duplicates = [];
+  Object.keys(profiles).forEach(function (key) {
+    const rows = rowsByProfile[key] || [];
+    if (rows.length === 0) missing.push(profiles[key].name);
+    if (rows.length > 1) duplicates.push(profiles[key].name);
+  });
+  if (missing.length || duplicates.length) {
+    const details = [];
+    if (missing.length) details.push('No encontrados: ' + missing.join(', '));
+    if (duplicates.length) details.push('Duplicados: ' + duplicates.join(', '));
+    throw new Error('No se actualizó ninguna fila. ' + details.join('. '));
+  }
+
+  const updated = [];
+  Object.keys(profiles).forEach(function (key) {
+    const profile = profiles[key];
+    const row = rowsByProfile[key][0];
+    // Columna B: nombre visible. Columna D: características.
+    // Columnas A (ID), C (grupo) y E (Recibe ID) quedan intactas.
+    sheet.getRange(row, 2).setValue(profile.name);
+    sheet.getRange(row, 4).setValue(profile.traits.join(' | '));
+    updated.push(profile.name + ' (' + profile.traits.length + ' datos)');
+  });
+
+  Logger.log('Perfiles actualizados sin modificar IDs, grupos ni asignaciones: ' + updated.join(', '));
+  Logger.log('Se actualizaron ' + updated.length + ' perfiles con exactamente 12 características cada uno.');
+  Logger.log('No se ejecutó un nuevo sorteo. La columna Recibe ID quedó intacta.');
+}
 function resetRecoveryWord(name) {
   const target = normalize_(name);
   const person = readPeople_().find(function (item) { return normalize_(item.name) === target; });

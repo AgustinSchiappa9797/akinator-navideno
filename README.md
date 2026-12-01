@@ -82,7 +82,7 @@ El juego incluye el archivo de audio que se proporcionó para este proyecto. En 
 1. Abrí la URL base de GitHub Pages, sin parámetros. Vas a ver el panel del organizador.
 2. Pegá la URL `/exec` de Apps Script y el `ADMIN_TOKEN`.
 3. Pegá también la URL pública de GitHub Pages.
-4. Cargá a los 10 participantes (se pueden agregar o quitar lugares), el grupo familiar de cada uno y entre **3 y 8 características** por persona. Se aceptan hasta 12.
+4. Cargá a los 10 participantes (se pueden agregar o quitar lugares), el grupo familiar de cada uno y entre **3 y 12 características** por persona.
 5. Las características deben ser frases breves y comparables, por ejemplo: `usa anteojos, tiene perro, le gusta el mate`. Separalas con comas o punto y coma. Se admiten de 3 a 12; para que el Akinator pueda distinguir a los diez participantes, conviene cargar 6 a 8 rasgos útiles por persona.
 6. Presioná **Sortear y guardar**.
 7. Compartí el enlace que aparece. Es el mismo para todos y no contiene la clave de administración ni asignaciones.
@@ -98,9 +98,9 @@ El juego incluye el archivo de audio que se proporcionó para este proyecto. En 
 
 ### Reglas del Akinator
 
-- Para cada persona, cargá entre 3 y 12 características afirmativas, simples y comprobables. Recomendación: 6 a 8 por persona.
+- Para cada persona, cargá entre 3 y 12 características simples y comprobables, tanto afirmativas como negativas. Recomendación: 6 a 8 por persona.
 - Escribilas como hechos de sí/no: `tiene perro`, `usa anteojos`, `le gusta el mate`, `practica natación`. El juego pregunta «¿Esto te describe?».
-- Una respuesta **Sí** conserva a quienes tienen ese rasgo; **No** conserva a quienes no lo tienen. Una característica que no se cargó cuenta como «No».
+- Una respuesta **Sí** conserva a quienes tienen ese rasgo; **No** conserva a quienes tienen el dato explícitamente como falso. Una característica que no se cargó es **desconocida** y no descarta a nadie. Los rasgos negativos se preguntan en positivo: `no tiene hijos` se convierte en «¿Tenés hijos?».
 - El sistema elige la pregunta que mejor divide a los candidatos restantes, intentando acercarse a mitad y mitad. No repite una pregunta ya contestada.
 - Si las respuestas no alcanzan para distinguir a todos, el Akinator va probando nombres: respondé **No** cuando no seas esa persona y seguirá con otra posibilidad.
 - Si ninguna persona coincide con las respuestas, hay que reiniciar el juego y revisar que los rasgos estén bien cargados.
@@ -172,3 +172,21 @@ El frontend valida la respuesta de `doPost()` mediante un canal y un nonce aleat
 ## Acceso directo a la asignación
 
 La vista familiar incluye **Ya sé quién soy · Consultar mi asignación**. Este flujo no ejecuta las preguntas del Akinator: envía el nombre escrito y la palabra de seguridad al endpoint `recoverAssignment`. Apps Script compara el nombre sin distinguir mayúsculas ni acentos, valida el hash salado de la palabra y devuelve exclusivamente el destinatario de esa persona. Si todavía no se configuró una palabra de seguridad, el participante debe identificarse una primera vez con el Akinator para crearla.
+
+## Corrección de identificación (diciembre 2026)
+
+La versión actualizada del Akinator:
+
+- Formula preguntas positivas y naturales (por ejemplo, `¿Tenés hijos?` en lugar de `¿Esto te describe: no tiene hijos?`).
+- Unifica `es hombre` / `es mujer` en la pregunta `¿Sos hombre?`.
+- Trata los rasgos ausentes como **desconocidos**, nunca como una respuesta `No`.
+- No equipara `hace asados` con `le gusta cocinar`; son rasgos diferentes.
+- Si quedan varias personas posibles, continúa con preguntas o prueba candidatos de a uno, sin declarar que no quedan sospechas únicamente porque falten datos.
+
+### Aplicar el padrón confirmado sin volver a sortear
+
+En Apps Script, después de reemplazar `Code.gs`, guardá y ejecutá manualmente `actualizarPerfilesConfirmados()` una sola vez. Esta función actualiza únicamente las columnas `Nombre` y `Características` de la pestaña `Personas`; **no modifica los IDs, los grupos familiares ni la columna `Recibe ID`**. No ejecutar `setup()` ni reiniciar el sorteo.
+
+Los 10 perfiles del padrón actualizado tienen exactamente 12 características cada uno. Las respuestas negativas se almacenan con el prefijo `no` y se convierten en preguntas positivas (por ejemplo, `no tiene auto propio` se pregunta como «¿Tenés auto propio?»). Un dato que no esté cargado sigue siendo desconocido y nunca se interpreta automáticamente como «No». Para elegir preguntas más útiles, el motor también reconoce equivalencias seguras: tener perro o gatos implica tener mascotas; tomar vino implica tomar alcohol. Una negación específica como `no tiene gatos` no implica que la persona no tenga otras mascotas.
+
+Después de actualizar Apps Script, implementá una nueva versión de la aplicación web manteniendo la URL `/exec`. En GitHub Pages, reemplazá `app.js`.

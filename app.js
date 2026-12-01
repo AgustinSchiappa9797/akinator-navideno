@@ -378,8 +378,8 @@
       $('#identityGuessArea').classList.add('hidden');
       if (response.kind === 'question') {
         questionCount += 1;
-        window.currentAkinatorTrait = response.trait;
-        $('#questionText').textContent = `¿Esto te describe: ${response.trait}?`;
+        window.currentAkinatorTrait = response.traitKey;
+        $('#questionText').textContent = response.question || `¿Esto te describe: ${response.trait || response.traitKey}?`;
         $('#questionArea').classList.remove('hidden');
         $('#questionCounter').textContent = `Pregunta ${questionCount}`;
         $('#gameTitle').textContent = 'Una pregunta más…';
@@ -407,10 +407,14 @@
   }
 
   function answerIdentity(value) {
-    const question = $('#questionText').textContent.replace(/^¿Esto te describe: /, '').replace(/\?$/, '');
-    // La característica se conserva desde la respuesta actual, no desde el texto renderizado.
-    const trait = window.currentAkinatorTrait || question;
-    answers[trait] = value;
+    // El backend devuelve una clave canónica (por ejemplo, "tiene hijos"),
+    // aunque el perfil esté escrito como "no tiene hijos".
+    const traitKey = window.currentAkinatorTrait;
+    if (!traitKey) {
+      setMessage($('#gameMessage'), 'No pude registrar esa respuesta. Reiniciá la partida.', 'error');
+      return;
+    }
+    answers[traitKey] = value;
     requestIdentityStep();
   }
 
